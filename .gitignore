@@ -1,4 +1,37 @@
+# Python
 .venv/
-.env
 __pycache__/
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+
+# Testing
+.coverage
+htmlcov/
+coverage/
+playwright-report/
+test-results/
+
+# IDE
+.vscode/
+.idea/
+
+# Local storage
+instance/
+data/chroma/
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
