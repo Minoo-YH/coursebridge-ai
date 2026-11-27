@@ -100,4 +100,10 @@ def test_json_serialization(valid_payload):
     )
 
     assert restored == result
+def test_preserve_original_source_text(valid_payload):
+    original = "  Python exam instructions.\n"
+    valid_payload["sources"]["exam"] = original
 
+    result = AuditRequest.model_validate(valid_payload)
+
+    assert result.sources.exam == original

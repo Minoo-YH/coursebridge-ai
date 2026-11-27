@@ -1,13 +1,18 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 
 SourceText = Annotated[
     str,
     StringConstraints(
-        strip_whitespace=True,
         min_length=1,
         max_length=12000,
     ),
@@ -28,6 +33,15 @@ class CourseSources(BaseModel):
     materials: SourceText
     exam: SourceText
 
+    @field_validator("outcomes", "materials", "exam")
+    @classmethod
+    def validate_source_text(cls, value: str) -> str:
+        """Reject blank documents while preserving original evidence."""
+        if not value.strip():
+            raise ValueError("Source text cannot be blank")
+
+        return value
+
 
 class AuditRequest(BaseModel):
     """Validated input contract for the audit API."""
@@ -45,4 +59,5 @@ class AuditRequest(BaseModel):
     ]
 
     sources: CourseSources
+
 
