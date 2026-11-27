@@ -1,6 +1,10 @@
+
 import os, json, urllib.request
 from flask import Blueprint, request, jsonify, render_template
 api_bp = Blueprint("api", __name__)
+
+from pydantic import ValidationError
+from backend.schemas.audit import AuditRequest
 
 @api_bp.get('/')
 def index():
@@ -8,14 +12,17 @@ def index():
 
 @api_bp.post('/api/audit')
 def audit():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+
     try:
-        ects = float(data['ects']); hours = [float(x) for x in data['hours']]
-        if not 0 < ects <= 60 or len(hours) != 4 or not all(0 <= x <= 2000 for x in hours): raise ValueError()
-        sources = data['sources']
-        if not isinstance(sources, dict) or not all(isinstance(sources.get(k), str) and 0 < len(sources[k]) <= 12000 for k in ('outcomes','materials','exam')): raise ValueError()
-    except (KeyError, ValueError, TypeError):
-        return jsonify(error='Invalid course data.'), 400
+        payload = AuditRequest.model_validate(data)
+    except ValidationError:
+        return jsonify(error="Invalid course data."), 400
+
+    ects = payload.ects
+    hours = payload.hours
+    sources = payload.sources.model_dump()
+
     result = dict(budget=ects*27, total=sum(hours), difference=sum(hours)-ects*27)
     key = os.getenv('GEMINI_API_KEY')
     if not key:
