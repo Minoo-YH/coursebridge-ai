@@ -1,5 +1,5 @@
 
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class AIProvider(Protocol):
@@ -9,3 +9,8 @@ class AIProvider(Protocol):
         """Generate an AI response from the given prompt."""
         ...
 
+    def generate_structured(
+        self, prompt: str, schema: dict[str, Any]
+    ) -> str:
+        """Generate a response matching a JSON schema."""
+        ...

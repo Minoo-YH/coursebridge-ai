@@ -1,8 +1,10 @@
 
 import os
+from typing import Any
 
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 
 class GeminiProvider:
@@ -26,6 +28,24 @@ class GeminiProvider:
         response = self.client.models.generate_content(
             model=self.model,
             contents=prompt,
+        )
+
+        if not response.text:
+            raise RuntimeError("Gemini returned an empty response")
+
+        return response.text
+
+    def generate_structured(
+        self, prompt: str, schema: dict[str, Any]
+    ) -> str:
+        """Generate JSON using native Gemini structured output."""
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_json_schema=schema,
+            ),
         )
 
         if not response.text:
