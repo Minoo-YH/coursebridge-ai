@@ -1,3 +1,4 @@
+from backend.services.workload_service import WorkloadService
 
 import os, json, urllib.request
 from flask import Blueprint, request, jsonify, render_template
@@ -23,7 +24,12 @@ def audit():
     hours = payload.hours
     sources = payload.sources.model_dump()
 
-    result = dict(budget=ects*27, total=sum(hours), difference=sum(hours)-ects*27)
+    workload = WorkloadService().calculate(ects, *hours)
+    result = dict(
+        budget=workload.expected_hours,
+        total=workload.actual_hours,
+        difference=workload.difference_hours,
+    )
     key = os.getenv('GEMINI_API_KEY')
     if not key:
         return jsonify(**result, mode='calculation-only', findings=[], notice='AI is not configured. Set GEMINI_API_KEY to enable document analysis.')
