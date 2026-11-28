@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
+import { AuditWizard } from '../components/audit/AuditWizard'
 
 interface AuditPageProps {
   onBack: () => void
@@ -20,24 +21,19 @@ export function AuditPage({ onBack }: AuditPageProps) {
         Course analysis / 02
       </p>
 
-      <h1 className="font-display text-5xl tracking-tight">
-        New course audit.
+      <h1 className="font-display text-5xl tracking-tight sm:text-6xl">
+        Every course tells a story.
       </h1>
 
-      <p className="mt-4 text-muted">
-        Provide course information and supporting evidence
-        to begin your curriculum analysis.
+      <p className="mt-4 font-display text-2xl italic text-forest">
+        Let's understand yours.
       </p>
 
-      <div className="mt-10 border border-stone bg-surface p-8">
-        <h2 className="font-display text-2xl">
-          Course information
-        </h2>
-
-        <p className="mt-3 text-sm text-muted">
-          Course input form — under development.
-        </p>
-      </div>
+      <AuditWizard
+        onSubmit={() => {
+          window.alert('Course information is ready for analysis.')
+        }}
+      />
     </section>
   )
 }
