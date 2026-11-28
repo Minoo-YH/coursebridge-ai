@@ -1,0 +1,46 @@
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.schemas.finding import AuditFinding
+
+
+class WorkloadSnapshot(BaseModel):
+    """Represent calculated course workload."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    expected_hours: float = Field(gt=0)
+    actual_hours: float = Field(ge=0)
+    difference_hours: float
+    deviation_percentage: float
+    status: Literal[
+        "balanced",
+        "overloaded",
+        "underloaded",
+    ]
+
+
+class AuditRecord(BaseModel):
+    """Represent a persisted curriculum audit."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    audit_id: str = Field(
+        default_factory=lambda: str(uuid4())
+    )
+
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(UTC)
+    )
+
+    ects: float = Field(gt=0, le=60)
+    workload: WorkloadSnapshot
+    findings: list[AuditFinding] = Field(default_factory=list)
+
+    mode: Literal["live-ai", "calculation-only"]
+
+    schema_version: Literal[1] = 1
+    
