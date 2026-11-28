@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from typing import Any
@@ -6,8 +5,11 @@ from typing import Any
 from dotenv import load_dotenv
 from flask import Flask
 
+from backend.database.mongodb import MongoDBConnection
 from backend.providers.base import AIProvider
 from backend.providers.gemini import GeminiProvider
+from backend.repositories.base import AuditRepository
+from backend.repositories.mongodb import MongoDBAuditRepository
 
 
 def create_ai_provider() -> AIProvider | None:
@@ -18,6 +20,32 @@ def create_ai_provider() -> AIProvider | None:
         return None
 
     return GeminiProvider()
+
+
+def create_audit_repository(connection: MongoDBConnection) -> AuditRepository:
+    """Create the MongoDB implementation of the audit repository."""
+    return MongoDBAuditRepository(connection.get_database()["audits"])
+
+
+def configure_persistence(app: Flask) -> None:
+    """Configure the audit repository and database connection."""
+    if app.config["AUDIT_REPOSITORY"] is not None:
+        return
+
+    if not app.config["PERSISTENCE_ENABLED"]:
+        return
+
+    connection = MongoDBConnection()
+    app.extensions["mongodb_connection"] = connection
+    app.config["AUDIT_REPOSITORY"] = create_audit_repository(connection)
+
+
+def close_persistence(app: Flask) -> None:
+    """Release the application-owned database connection."""
+    connection = app.extensions.pop("mongodb_connection", None)
+    if connection is not None:
+        connection.close()
+        app.config["AUDIT_REPOSITORY"] = None
 
 
 def create_app(config: dict[str, Any] | None = None) -> Flask:
@@ -33,14 +61,17 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     app.config.from_mapping(
         MAX_CONTENT_LENGTH=128 * 1024,
         AI_PROVIDER_FACTORY=create_ai_provider,
+        AUDIT_REPOSITORY=None,
+        PERSISTENCE_ENABLED=False,
     )
 
     if config is not None:
         app.config.update(config)
+
+    configure_persistence(app)
 
     from backend.api.routes import api_bp
 
     app.register_blueprint(api_bp)
 
     return app
-
