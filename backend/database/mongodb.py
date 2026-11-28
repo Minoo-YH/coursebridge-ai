@@ -21,6 +21,7 @@ class MongoDBConnection:
         self._client: MongoClient[dict[str, Any]] = MongoClient(
             uri,
             serverSelectionTimeoutMS=5000,
+            tz_aware=True,
         )
 
         self._database = self._client[database_name]

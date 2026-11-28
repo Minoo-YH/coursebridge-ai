@@ -7,6 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend.schemas.finding import AuditFinding
 
 
+def utc_now_ms() -> datetime:
+    now = datetime.now(UTC)
+    return now.replace(microsecond=(now.microsecond // 1000) * 1000)
+
+
 class WorkloadSnapshot(BaseModel):
     """Represent calculated course workload."""
 
@@ -33,7 +38,7 @@ class AuditRecord(BaseModel):
     )
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(UTC)
+        default_factory=utc_now_ms
     )
 
     ects: float = Field(gt=0, le=60)

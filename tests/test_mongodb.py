@@ -29,6 +29,7 @@ def test_connection_initialization(mongo_client):
     mongo_client.assert_called_once_with(
         "mongodb://127.0.0.1:27017",
         serverSelectionTimeoutMS=5000,
+        tz_aware=True,
     )
 
 
