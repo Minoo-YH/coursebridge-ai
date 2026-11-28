@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from pydantic import ValidationError
 
 from backend.schemas.audit import AuditRequest
+from backend.schemas.course import CourseMetadata
 from backend.schemas.finding import AuditFinding
 from backend.services.audit_service import AuditService
 from backend.services.persistence_service import AuditPersistenceService
@@ -40,18 +41,30 @@ def audit():
             return jsonify(
                 **result,
                 mode="calculation-only",
-                **persist_audit(payload.ects, workload, [], "calculation-only"),
+                **persist_audit(
+                    payload.ects,
+                    workload,
+                    [],
+                    "calculation-only",
+                    course=payload.course,
+                ),
                 findings=[],
                 notice="AI is not configured. Set GEMINI_API_KEY to enable document analysis.",
             )
 
         service = AuditService(provider)
-        response = service.analyze_structured(payload.sources)
+        response = service.analyze_structured(payload.sources, course=payload.course)
 
         return jsonify(
             **result,
             mode="live-ai",
-            **persist_audit(payload.ects, workload, response.findings, "live-ai"),
+            **persist_audit(
+                payload.ects,
+                workload,
+                response.findings,
+                "live-ai",
+                course=payload.course,
+            ),
             findings=[finding.model_dump() for finding in response.findings],
             notice="AI suggestions require teacher review; exact quotes are checked, not semantic correctness.",
         )
@@ -72,6 +85,7 @@ def persist_audit(
     workload: WorkloadResult,
     findings: list[AuditFinding],
     mode: Literal["live-ai", "calculation-only"],
+    course: CourseMetadata | None = None,
 ) -> dict:
     """Persist audit results without interrupting analysis."""
 
@@ -92,6 +106,7 @@ def persist_audit(
             workload=workload,
             findings=findings,
             mode=mode,
+            course=course,
         )
 
         return {

@@ -148,3 +148,85 @@ def test_ai_failure_is_not_persisted(client, repository, provider, payload):
 
     assert response.status_code == 502
     assert repository.list_recent() == []
+
+
+@pytest.mark.parametrize(
+    "grading_scale",
+    ["0-5", "pass-fail", "unspecified"],
+)
+def test_course_metadata_is_persisted(client, repository, payload, grading_scale):
+    payload["course"] = {
+        "course_name": "Python Programming",
+        "course_code": "ICT101",
+        "academic_year": "2026-2027",
+        "grading_scale": grading_scale,
+    }
+
+    response = client.post("/api/audit", json=payload)
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert data["persistence_status"] == "saved"
+
+    record = repository.get_by_id(data["audit_id"])
+
+    assert record is not None
+    assert record.course is not None
+    assert record.course.course_name == "Python Programming"
+    assert record.course.course_code == "ICT101"
+    assert record.course.academic_year == "2026-2027"
+    assert record.course.grading_scale == grading_scale
+
+
+def test_legacy_request_without_metadata(client, repository, payload):
+    response = client.post("/api/audit", json=payload)
+    data = response.get_json()
+
+    assert response.status_code == 200
+
+    record = repository.get_by_id(data["audit_id"])
+
+    assert record is not None
+    assert record.course is None
+
+
+def test_invalid_grading_scale_is_rejected(client, repository, provider, payload):
+    payload["course"] = {
+        "course_name": "Python Programming",
+        "grading_scale": "A-F",
+    }
+
+    response = client.post("/api/audit", json=payload)
+
+    assert response.status_code == 400
+    assert repository.list_recent() == []
+    assert provider.prompts == []
+
+
+def test_calculation_only_preserves_metadata(repository, payload):
+    payload["course"] = {
+        "course_name": "Database Systems",
+        "grading_scale": "pass-fail",
+    }
+
+    app = create_app(
+        {
+            "TESTING": True,
+            "AUDIT_REPOSITORY": repository,
+            "AI_PROVIDER_FACTORY": lambda: None,
+        }
+    )
+
+    response = app.test_client().post("/api/audit", json=payload)
+
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert data["mode"] == "calculation-only"
+    assert data["persistence_status"] == "saved"
+
+    record = repository.get_by_id(data["audit_id"])
+
+    assert record is not None
+    assert record.course is not None
+    assert record.course.grading_scale == "pass-fail"

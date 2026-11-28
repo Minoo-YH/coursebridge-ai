@@ -1,4 +1,3 @@
-
 from typing import Annotated
 
 from pydantic import (
@@ -9,6 +8,7 @@ from pydantic import (
     field_validator,
 )
 
+from backend.schemas.course import CourseMetadata
 
 SourceText = Annotated[
     str,
@@ -44,6 +44,7 @@ class CourseSources(BaseModel):
 
 
 class AuditRequest(BaseModel):
+    course: CourseMetadata | None = None
     """Validated input contract for the audit API."""
 
     model_config = ConfigDict(extra="forbid")
@@ -59,5 +60,3 @@ class AuditRequest(BaseModel):
     ]
 
     sources: CourseSources
-
-

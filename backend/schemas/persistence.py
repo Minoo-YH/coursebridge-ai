@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.schemas.course import CourseMetadata
 from backend.schemas.finding import AuditFinding
 
 
@@ -33,14 +34,11 @@ class AuditRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    audit_id: str = Field(
-        default_factory=lambda: str(uuid4())
-    )
+    audit_id: str = Field(default_factory=lambda: str(uuid4()))
 
-    created_at: datetime = Field(
-        default_factory=utc_now_ms
-    )
+    created_at: datetime = Field(default_factory=utc_now_ms)
 
+    course: CourseMetadata | None = None
     ects: float = Field(gt=0, le=60)
     workload: WorkloadSnapshot
     findings: list[AuditFinding] = Field(default_factory=list)
@@ -48,4 +46,3 @@ class AuditRecord(BaseModel):
     mode: Literal["live-ai", "calculation-only"]
 
     schema_version: Literal[1] = 1
-    
