@@ -63,6 +63,7 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
         AI_PROVIDER_FACTORY=create_ai_provider,
         AUDIT_REPOSITORY=None,
         PERSISTENCE_ENABLED=False,
+        HISTORY_ENABLED=False,
     )
 
     if config is not None:

@@ -7,6 +7,7 @@ from backend.schemas.audit import AuditRequest
 from backend.schemas.course import CourseMetadata
 from backend.schemas.finding import AuditFinding
 from backend.services.audit_service import AuditService
+from backend.services.history_service import AuditHistoryService
 from backend.services.persistence_service import AuditPersistenceService
 from backend.services.workload_service import WorkloadResult, WorkloadService
 
@@ -129,3 +130,72 @@ def persist_audit(
                 "Analysis completed, but the audit could not be saved."
             ),
         }
+
+
+@api_bp.get("/api/audits")
+def list_audits():
+    """Return recent curriculum audits."""
+
+    if not current_app.config["HISTORY_ENABLED"]:
+        return jsonify(error="Audit history is disabled."), 404
+
+    repository = current_app.config["AUDIT_REPOSITORY"]
+
+    if repository is None:
+        return jsonify(error="Persistence is unavailable."), 503
+
+    try:
+        limit = int(request.args.get("limit", "20"))
+
+        if not 1 <= limit <= 100:
+            raise ValueError
+
+    except ValueError:
+        return jsonify(error="Limit must be between 1 and 100."), 400
+
+    try:
+        service = AuditHistoryService(repository)
+        records = service.list_recent(limit)
+
+        return jsonify(
+            audits=[record.model_dump(mode="json") for record in records],
+            count=len(records),
+        )
+
+    except Exception as exc:  # noqa: BLE001
+        current_app.logger.error(
+            "Audit history failed: %s",
+            type(exc).__name__,
+        )
+
+        return jsonify(error="Audit history is unavailable."), 503
+
+
+@api_bp.get("/api/audits/<audit_id>")
+def get_audit(audit_id: str):
+    """Return a specific curriculum audit."""
+
+    if not current_app.config["HISTORY_ENABLED"]:
+        return jsonify(error="Audit history is disabled."), 404
+
+    repository = current_app.config["AUDIT_REPOSITORY"]
+
+    if repository is None:
+        return jsonify(error="Persistence is unavailable."), 503
+
+    try:
+        service = AuditHistoryService(repository)
+        record = service.get_by_id(audit_id)
+
+        if record is None:
+            return jsonify(error="Audit not found."), 404
+
+        return jsonify(record.model_dump(mode="json"))
+
+    except Exception as exc:  # noqa: BLE001
+        current_app.logger.error(
+            "Audit retrieval failed: %s",
+            type(exc).__name__,
+        )
+
+        return jsonify(error="Audit retrieval is unavailable."), 503
