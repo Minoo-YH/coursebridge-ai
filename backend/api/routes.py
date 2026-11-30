@@ -1,6 +1,7 @@
+from pathlib import Path
 from typing import Literal
 
-from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request, send_from_directory
 from pydantic import ValidationError
 
 from backend.schemas.audit import AuditRequest
@@ -16,6 +17,9 @@ api_bp = Blueprint("api", __name__)
 
 @api_bp.get("/")
 def index():
+    dist = Path(current_app.root_path).parent / "frontend" / "dist"
+    if (dist / "index.html").is_file():
+        return send_from_directory(dist, "index.html")
     return render_template("index.html")
 
 
@@ -199,3 +203,12 @@ def get_audit(audit_id: str):
         )
 
         return jsonify(error="Audit retrieval is unavailable."), 503
+@api_bp.get("/assets/<path:filename>")
+def frontend_assets(filename: str):
+    dist = Path(current_app.root_path).parent / "frontend" / "dist"
+    return send_from_directory(dist / "assets", filename)
+
+
+@api_bp.get("/health")
+def health():
+    return jsonify(status="ok")
