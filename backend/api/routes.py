@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -34,6 +35,7 @@ def index():
 @api_bp.post("/api/audit")
 @limiter.limit("5 per minute; 30 per day")
 def audit():
+    ai_started_at = time.perf_counter()
     try:
         payload = AuditRequest.model_validate(request.get_json(silent=True))
     except ValidationError:
@@ -68,6 +70,10 @@ def audit():
 
         service = AuditService(provider)
         response = service.analyze_structured(payload.sources, course=payload.course)
+        current_app.logger.info(
+            "AI audit completed: duration_ms=%d",
+            int((time.perf_counter() - ai_started_at) * 1000),
+        )
 
         return jsonify(
             **result,
@@ -84,7 +90,15 @@ def audit():
         )
 
     except Exception as exc:  # noqa: BLE001 - external service failure boundary
-        current_app.logger.error("AI audit failed: %s", type(exc).__name__)
+        status_code = getattr(exc, "code", None)
+        if not isinstance(status_code, int) or not 100 <= status_code <= 599:
+            status_code = "unknown"
+        current_app.logger.error(
+            "AI audit failed: exception_type=%s http_status=%s duration_ms=%d",
+            type(exc).__name__,
+            status_code,
+            int((time.perf_counter() - ai_started_at) * 1000),
+        )
 
         return jsonify(
             **result,

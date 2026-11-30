@@ -21,7 +21,13 @@ class GeminiProvider:
         if not api_key:
             raise ValueError("GEMINI_API_KEY is missing")
 
-        self.client = genai.Client(api_key=api_key)
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=30_000,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        )
 
     def generate(self, prompt: str) -> str:
         """Generate a response using Gemini."""
@@ -45,6 +51,9 @@ class GeminiProvider:
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_json_schema=schema,
+                thinking_config=types.ThinkingConfig(
+                    thinking_level=types.ThinkingLevel.LOW,
+                ),
             ),
         )
 

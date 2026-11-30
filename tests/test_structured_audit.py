@@ -97,7 +97,7 @@ def test_grading_safety_instructions(sources):
 
     prompt = provider.prompts[-1]
 
-    assert "Do not invent grade thresholds" in prompt
+    assert "Do not invent facts or grade thresholds" in prompt
     assert "Do not assign or predict student grades" in prompt
     assert "do not assume one" in prompt
     assert "Missing evidence is not proof of absence" in prompt
