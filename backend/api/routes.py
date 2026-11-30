@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from backend.schemas.audit import AuditRequest
 from backend.schemas.course import CourseMetadata
 from backend.schemas.finding import AuditFinding
+from backend.security import limiter
 from backend.services.audit_service import AuditService
 from backend.services.history_service import AuditHistoryService
 from backend.services.persistence_service import AuditPersistenceService
@@ -31,6 +32,7 @@ def index():
 
 
 @api_bp.post("/api/audit")
+@limiter.limit("5 per minute; 30 per day")
 def audit():
     try:
         payload = AuditRequest.model_validate(request.get_json(silent=True))
